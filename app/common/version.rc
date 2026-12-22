@@ -1,0 +1,35 @@
+#include <winver.h>
+#include "version.h"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION    OPENMAGIC_VERSION_CSV
+PRODUCTVERSION OPENMAGIC_VERSION_CSV
+FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+FILEFLAGS      VS_FF_DEBUG
+#else
+FILEFLAGS      0
+#endif
+FILEOS         VOS_NT_WINDOWS32
+FILETYPE       VFT_APP
+FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      OPENMAGIC_COMPANY
+            VALUE "FileDescription",  OPENMAGIC_PRODUCT_NAME
+            VALUE "FileVersion",      OPENMAGIC_VERSION_STRING
+            VALUE "InternalName",     OPENMAGIC_PRODUCT_NAME
+            VALUE "LegalCopyright",   OPENMAGIC_COPYRIGHT
+            VALUE "OriginalFilename", "OpenMagic.exe"
+            VALUE "ProductName",      OPENMAGIC_PRODUCT_NAME
+            VALUE "ProductVersion",   OPENMAGIC_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END

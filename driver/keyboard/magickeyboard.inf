@@ -1,0 +1,117 @@
+[Strings]
+Manufacturer="OpenMagic"
+Provider="OpenMagic"
+Drv.Name="OpenMagicKeyboard"
+Disk.Name="OpenMagic Keyboard Installation Disk"
+Service.Desc="OpenMagic Keyboard Service"
+MK1.DescBth="Magic Keyboard 2015 - Bluetooth"
+MK1.DescUsb="Magic Keyboard 2015 - Lightning > USB"
+MKN1.DescBth="Magic Keyboard w/ Numpad 2017 - Bluetooth"
+MKN1.DescUsb="Magic Keyboard w/ Numpad 2017 - USB"
+MK2.DescBth="Magic Keyboard 2021 - Bluetooth"
+MK2T.DescBth="Magic Keyboard w/ Touch ID 2021 - Bluetooth"
+MKN2T.DescBth="Magic Keyboard w/ Touch ID + Numpad 2021 - Bluetooth"
+MK3.DescBth="Magic Keyboard 2024 - Bluetooth"
+MK3T.DescBth="Magic Keyboard w/ Touch ID 2024 - Bluetooth"
+MKN3T.DescBth="Magic Keyboard w/ Touch ID + Numpad 2024 - Bluetooth"
+KernelDriver=1
+DemandStart=3
+ErrorNormal=1
+
+[Service_Installation]
+DisplayName=%Service.Desc%
+ServiceType=%KernelDriver%
+StartType=%DemandStart%
+ErrorControl=%ErrorNormal%
+ServiceBinary=%12%\OpenMagicKeyboard.sys
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=HIDClass
+ClassGUID={745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider=%Provider%
+DriverPackageDisplayName="OpenMagic Keyboard driver"
+DriverPackageType=PlugAndPlay
+CatalogFile=OpenMagicKeyboard.cat
+PnpLockDown=1
+DriverVer = 12/21/2026,1.0.4.0
+
+[SourceDisksNames]
+1=%Disk.Name%,,,""
+
+[SourceDisksFiles]
+OpenMagicKeyboard.sys=1
+
+[DestinationDirs]
+DefaultDestDir=12
+
+[Manufacturer]
+%Manufacturer%=OpenMagic,NTamd64
+
+[OpenMagic.NTamd64]
+; Magic Keyboard 2015
+%MK1.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0267
+%MK1.DescUsb%=MK_USB,USB\Vid_05ac&Pid_0267&MI_01
+; Magic Keyboard w/ Numpad 2017
+%MKN1.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&026c
+%MKN1.DescUsb%=MK_USB,USB\Vid_05ac&Pid_026c&MI_01
+; Magic Keyboard 2021
+%MK2.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&029c
+; Magic Keyboard w/ Touch ID 2021
+%MK2T.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&029a
+; MK w/ Touch ID + Numpad 2021
+%MKN2T.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&029f
+; Magic Keyboard 2024
+%MK3.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0320
+; MK w/ Touch ID 2024
+%MK3T.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0321
+; MK w/ Touch ID + Numpad 2024
+%MKN3T.DescBth%=MK_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0322
+
+[Wdf_Version]
+KmdfLibraryVersion=1.15
+
+[MK_AddReg]
+HKR,,"SelectiveSuspendOn",0x00010001,0
+HKR,,"LowerFilters",0x00010000,"OpenMagicKeyboard"
+
+[MK_CopyFiles]
+OpenMagicKeyboard.sys
+
+; --- Bluetooth keyboards ---
+[MK_BTH.NT]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT
+CopyFiles=MK_CopyFiles
+
+[MK_BTH.NT.HW]
+AddReg=MK_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MK_BTH.NT.Services]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT.Services
+AddService=OpenMagicKeyboard,,Service_Installation
+
+[MK_BTH.NT.Wdf]
+KmdfService=OpenMagicKeyboard,Wdf_Version
+
+; --- USB keyboards ---
+[MK_USB.NT]
+Include=Input.inf
+Needs=HID_Inst.NT
+CopyFiles=MK_CopyFiles
+
+[MK_USB.NT.HW]
+AddReg=MK_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MK_USB.NT.Services]
+Include=Input.inf
+Needs=HID_Inst.NT.Services
+AddService=OpenMagicKeyboard,,Service_Installation
+
+[MK_USB.NT.Wdf]
+KmdfService=OpenMagicKeyboard,Wdf_Version

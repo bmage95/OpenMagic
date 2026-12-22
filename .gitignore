@@ -1,0 +1,47 @@
+# Build output
+build/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.log
+*.tlog
+*.idb
+**/obj/
+**/x64/
+**/Debug/
+**/Release/
+.vs/
+
+# Compiled driver artifacts (shipped via Releases, not committed)
+*.sys
+*.cat
+driver/**/*.sys
+driver/**/*.cat
+
+# Diagnostic logs (may contain device identifiers / Bluetooth MACs)
+logs/
+*.diag.log
+mouse_diag.log
+
+# Signing material — NEVER commit private keys or certificates
+*.pfx
+*.pvk
+*.cer
+*.crt
+*.p12
+*.snk
+
+# Toolchain
+*.iso
+
+# Packaged releases
+dist/
+*.zip
+
+# Editor / OS
+Thumbs.db
+desktop.ini
+*.user
+*.suo

@@ -1,0 +1,19 @@
+# Normalize line endings: let Git store LF, check out native.
+* text=auto
+
+# Windows-centric files stay CRLF on checkout
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+*.sln   text eol=crlf
+*.vcxproj text eol=crlf
+*.inf   text eol=crlf
+*.rc    text eol=crlf
+
+# Treat these as binary (no diff / no EOL munging)
+*.sys   binary
+*.cat   binary
+*.exe   binary
+*.png   binary
+*.gif   binary
+*.ico   binary

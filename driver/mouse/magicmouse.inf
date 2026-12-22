@@ -1,0 +1,171 @@
+[Strings]
+Manufacturer="OpenMagic"
+Provider="OpenMagic"
+Drv.Name="OpenMagicMouse"
+Disk.Name="OpenMagic Mouse Installation Disk"
+Service.Desc="OpenMagic Mouse Service"
+MM1.DescBth="Magic Mouse 2009 - Bluetooth"
+MM2.DescBth="Magic Mouse 2015 - Bluetooth"
+MM2.DescUsb="Magic Mouse 2015 - Lightning > USB"
+MM3.DescBth="Magic Mouse 2024 - Bluetooth"
+MM3.DescUsb="Magic Mouse 2024 - USB-C"
+MM2.DescAux="Magic Mouse 2015 - USB Auxiliary Device"
+MM3.DescAux="Magic Mouse 2024 - USB Auxiliary Device"
+Desc.Suffix="multi-touch driver. OpenMagic."
+KernelDriver=1
+DemandStart=3
+ErrorNormal=1
+
+[Service_Installation]
+DisplayName=%Service.Desc%
+ServiceType=%KernelDriver%
+StartType=%DemandStart%
+ErrorControl=%ErrorNormal%
+ServiceBinary=%12%\OpenMagicMouse.sys
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=HIDClass
+ClassGUID={745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider=%Provider%
+DriverPackageDisplayName="OpenMagic Mouse multi-touch"
+DriverPackageType=PlugAndPlay
+CatalogFile=OpenMagicMouse.cat
+PnpLockDown=1
+DriverVer = 12/21/2026,1.0.4.0
+
+[SourceDisksNames]
+1=%Disk.Name%,,,""
+
+[SourceDisksFiles]
+OpenMagicMouse.sys=1
+
+[DestinationDirs]
+DefaultDestDir=12
+
+[Manufacturer]
+%Manufacturer%=OpenMagic,NTamd64
+
+[OpenMagic.NTamd64]
+; Magic Mouse 2009 (BT only)
+%MM1.DescBth%=MM1_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&030d
+%MM1.DescBth%=MM1_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&0310
+; Magic Mouse 2015 (BT + USB)
+%MM2.DescBth%=MM2_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0269
+%MM2.DescUsb%=MM2_USB,USB\Vid_05ac&Pid_0269&MI_01
+; Magic Mouse 2024 (BT + USB-C)
+%MM3.DescBth%=MM3_BTH,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0323
+%MM3.DescUsb%=MM3_USB,USB\Vid_05ac&Pid_0323&MI_01
+; Auxiliary USB devices (don't load driver for these)
+%MM2.DescAux%=MM_Aux,USB\Vid_05ac&Pid_0269&MI_00
+%MM3.DescAux%=MM_Aux,USB\Vid_05ac&Pid_0323&MI_00
+%MM2.DescAux%=MM_Aux,USB\Vid_05ac&Pid_0269&MI_02
+
+[MM_Aux]
+[MM_Aux.Services]
+AddService=,2
+
+[Wdf_Version]
+KmdfLibraryVersion=1.15
+
+[MM_AddReg]
+HKR,,"SelectiveSuspendOn",0x00010001,0
+HKR,,"LowerFilters",0x00010000,"OpenMagicMouse"
+
+[MM_CopyFiles]
+OpenMagicMouse.sys
+
+; --- Magic Mouse 2009 BT ---
+[MM1_BTH.NT]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT
+CopyFiles=MM_CopyFiles
+
+[MM1_BTH.NT.HW]
+AddReg=MM_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MM1_BTH.NT.Services]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT.Services
+AddService=OpenMagicMouse,,Service_Installation
+
+[MM1_BTH.NT.Wdf]
+KmdfService=OpenMagicMouse,Wdf_Version
+
+; --- Magic Mouse 2015 BT ---
+[MM2_BTH.NT]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT
+CopyFiles=MM_CopyFiles
+
+[MM2_BTH.NT.HW]
+AddReg=MM_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MM2_BTH.NT.Services]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT.Services
+AddService=OpenMagicMouse,,Service_Installation
+
+[MM2_BTH.NT.Wdf]
+KmdfService=OpenMagicMouse,Wdf_Version
+
+; --- Magic Mouse 2015 USB ---
+[MM2_USB.NT]
+Include=Input.inf
+Needs=HID_Inst.NT
+CopyFiles=MM_CopyFiles
+
+[MM2_USB.NT.HW]
+AddReg=MM_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MM2_USB.NT.Services]
+Include=Input.inf
+Needs=HID_Inst.NT.Services
+AddService=OpenMagicMouse,,Service_Installation
+
+[MM2_USB.NT.Wdf]
+KmdfService=OpenMagicMouse,Wdf_Version
+
+; --- Magic Mouse 2024 BT ---
+[MM3_BTH.NT]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT
+CopyFiles=MM_CopyFiles
+
+[MM3_BTH.NT.HW]
+AddReg=MM_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MM3_BTH.NT.Services]
+Include=hidbth.inf
+Needs=HIDBTH_Inst.NT.Services
+AddService=OpenMagicMouse,,Service_Installation
+
+[MM3_BTH.NT.Wdf]
+KmdfService=OpenMagicMouse,Wdf_Version
+
+; --- Magic Mouse 2024 USB-C ---
+[MM3_USB.NT]
+Include=Input.inf
+Needs=HID_Inst.NT
+CopyFiles=MM_CopyFiles
+
+[MM3_USB.NT.HW]
+AddReg=MM_AddReg
+Include=input.inf
+Needs=HID_Inst.NT.HW
+
+[MM3_USB.NT.Services]
+Include=Input.inf
+Needs=HID_Inst.NT.Services
+AddService=OpenMagicMouse,,Service_Installation
+
+[MM3_USB.NT.Wdf]
+KmdfService=OpenMagicMouse,Wdf_Version
