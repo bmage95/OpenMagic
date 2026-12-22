@@ -34,7 +34,7 @@ DriverPackageDisplayName="OpenMagic Keyboard driver"
 DriverPackageType=PlugAndPlay
 CatalogFile=OpenMagicKeyboard.cat
 PnpLockDown=1
-DriverVer = 12/21/2026,1.0.4.0
+DriverVer = 12/22/2026,1.1.1.0
 
 [SourceDisksNames]
 1=%Disk.Name%,,,""

@@ -49,6 +49,15 @@ DEFINE_GUID(GUID_DEVCLASS_HIDCLASS,
 #define HID_KEY_GRAVE        0x35
 #define HID_KEY_NONUS_BSLASH 0x64
 
+// The Eject ("disk") key is reported in report 0x01's trailing consumer/fn
+// byte (index 9), bit 0, not in the normal 6-key array. Captured from a
+// Magic Keyboard: "01 00 00 00 00 00 00 00 00 01" down / "...00" up.
+#define KB_EJECT_BYTE        9
+#define KB_EJECT_BIT         0x01
+// ejectKeyUsage sentinels: 0 = pass through untouched, 0xFF = suppress.
+#define EJECT_PASSTHROUGH    0x00
+#define EJECT_DISABLED       0xFF
+
 static UCHAR MapModifierBit(ModifierMapId id)
 {
     switch (id) {
@@ -177,6 +186,27 @@ VOID MagicKbOpenComplete(_In_ WDFREQUEST Request, _In_ WDFIOTARGET Target,
     WdfRequestCompleteWithInformation(Request, status, Params->IoStatus.Information);
 }
 
+// Record a raw input report into the diagnostic ring. Report points at the
+// report-ID byte. Captures every report ID so unusual keys can be identified.
+void MagicKbDiagRecord(_In_ PKB_DEVICE_CONTEXT Context, _In_ PUCHAR Report, _In_ ULONG Length)
+{
+    KIRQL irql;
+    KB_DIAG_ENTRY* e;
+    ULONG i, n;
+
+    if (Length == 0) return;
+    n = Length; if (n > sizeof(e->Data)) n = sizeof(e->Data);
+
+    KeAcquireSpinLock(&Context->Lock, &irql);
+    e = &Context->Diag.E[Context->Diag.Count % KB_DIAG_RING];
+    e->ReportId = Report[0];
+    e->Length = Length;
+    for (i = 0; i < n; i++) e->Data[i] = Report[i];
+    for (; i < sizeof(e->Data); i++) e->Data[i] = 0;
+    Context->Diag.Count++;
+    KeReleaseSpinLock(&Context->Lock, irql);
+}
+
 VOID MagicKbAclInComplete(_In_ WDFREQUEST Request, _In_ WDFIOTARGET Target,
                           _In_ PWDF_REQUEST_COMPLETION_PARAMS Params, _In_ WDFCONTEXT Context)
 {
@@ -192,6 +222,7 @@ VOID MagicKbAclInComplete(_In_ WDFREQUEST Request, _In_ WDFIOTARGET Target,
         buf = BthAclBuffer(acl);
         if (buf != NULL && acl->BufferSize >= 2 && buf[0] == BTHID_DATA_INPUT) {
             BthTrackInterrupt(&ctx->Channels, acl->ChannelHandle);
+            MagicKbDiagRecord(ctx, buf + 1, acl->BufferSize - 1);
             MagicKbProcessHidReport(ctx, buf + 1, acl->BufferSize - 1);
         }
     }
@@ -243,6 +274,17 @@ void MagicKbProcessHidReport(_In_ PKB_DEVICE_CONTEXT Context, _Inout_ PUCHAR Rep
             else if (keys[i] == HID_KEY_NONUS_BSLASH) keys[i] = HID_KEY_GRAVE;
         }
     }
+
+    // Eject key remap (lives in the consumer/fn byte, not the key array).
+    if (Length > KB_EJECT_BYTE && (Report[KB_EJECT_BYTE] & KB_EJECT_BIT) &&
+        s.ejectKeyUsage != EJECT_PASSTHROUGH) {
+        Report[KB_EJECT_BYTE] &= (UCHAR)~KB_EJECT_BIT;   // consume the eject bit
+        if (s.ejectKeyUsage != EJECT_DISABLED) {
+            for (i = 0; i < KB_REPORT_MAX_KEYS; i++) {
+                if (keys[i] == 0) { keys[i] = s.ejectKeyUsage; break; }
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -274,6 +316,7 @@ NTSTATUS MagicKbReadSettings(_In_ PKB_DEVICE_CONTEXT Context)
     Context->Settings.mkShiftLeft    = MODMAP_SHIFT_LEFT;
     Context->Settings.mkShiftRight   = MODMAP_SHIFT_RIGHT;
     Context->Settings.layout         = KB_LAYOUT_ANSI;
+    Context->Settings.ejectKeyUsage  = HID_KEY_PRINTSCREEN;  // Eject -> Print Screen
 
     if (NT_SUCCESS(WdfRegistryOpenKey(NULL, &regPath, KEY_READ, WDF_NO_OBJECT_ATTRIBUTES, &hKey))) {
         if (NT_SUCCESS(WdfRegistryQueryULong(hKey, &valDirect, &value)))
@@ -315,6 +358,7 @@ static VOID ApplyWireSettings(_In_ PKB_DEVICE_CONTEXT Ctx, _In_ PKB_WIRE_SETTING
     s.mkOptionRight  = ClampMod(w->MkOptionRight,  s.mkOptionRight);
     s.mkCommandLeft  = ClampMod(w->MkCommandLeft,  s.mkCommandLeft);
     s.mkCommandRight = ClampMod(w->MkCommandRight, s.mkCommandRight);
+    s.ejectKeyUsage  = (UCHAR)(w->EjectKeyUsage & 0xFF);
 
     KeAcquireSpinLock(&Ctx->Lock, &irql);
     Ctx->Settings = s;
@@ -404,6 +448,19 @@ VOID MagicKbPdoIoctl(_In_ WDFQUEUE Queue, _In_ WDFREQUEST Request,
             bat->level = ctx->BatteryLevel;
             bat->charging = ctx->IsCharging ? 1 : 0;
             WdfRequestCompleteWithInformation(Request, STATUS_SUCCESS, sizeof(APPLE_BATTERY_REPORT));
+            return;
+        }
+        WdfRequestComplete(Request, status);
+        return;
+
+    case IOCTL_MAGICKB_GET_DIAG:
+        status = WdfRequestRetrieveOutputBuffer(Request, sizeof(KB_DIAG), &buf, NULL);
+        if (NT_SUCCESS(status)) {
+            KIRQL irql;
+            KeAcquireSpinLock(&ctx->Lock, &irql);
+            RtlCopyMemory(buf, &ctx->Diag, sizeof(KB_DIAG));
+            KeReleaseSpinLock(&ctx->Lock, irql);
+            WdfRequestCompleteWithInformation(Request, STATUS_SUCCESS, sizeof(KB_DIAG));
             return;
         }
         WdfRequestComplete(Request, status);

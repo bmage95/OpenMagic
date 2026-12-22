@@ -57,7 +57,7 @@ service + two lightweight tray apps), with no telemetry and no account.
 
 **Keyboard**
 - ⌨️ **Mac-style modifier remapping** — map ⌘/⌥/⌃ to Ctrl/Alt/Win however you like
-- 🔠 **Function keys** — F13–F15 → PrtSc / ScrLk / Pause, and F16–F19 → launch apps
+- 🔠 **Function & Eject keys** — F13–F15 → PrtSc / ScrLk / Pause, F16–F19 → launch apps, and the ⏏ Eject key → Print Screen (fully reassignable)
 - 🌍 **ISO/ANSI layout** handling, including the ISO `§`/`±` key swap
 - 🔋 Battery reporting in the tray
 
@@ -178,6 +178,7 @@ Defaults are tuned so a Magic Keyboard feels natural on Windows:
 | ⌥ Option | Alt | ✅ |
 | F13 / F14 / F15 | PrtSc / ScrLk / Pause | ✅ |
 | F16–F19 | Launch apps (Explorer, Calc, …) | ✅ |
+| ⏏ Eject | Print Screen | ✅ (Delete, Insert, Scroll Lock, Pause, pass-through, or off) |
 
 ## 💻 Supported devices
 

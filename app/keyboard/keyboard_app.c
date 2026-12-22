@@ -95,12 +95,27 @@ static const WCHAR* g_modNames[] = {
 };
 #define MOD_NAME_COUNT 11
 
+// Eject ("disk") key reassignment. Names shown in the dropdown, with the
+// matching HID keyboard usage the driver emits (0x00 = pass through, 0xFF = off).
 static const WCHAR* g_ejectNames[] = {
-    L"Eject (default)",
-    L"Lock Screen",
-    L"Touch ID (no-op)",
-    L"Lock Screen (alt)"
+    L"Print Screen (default)",
+    L"Delete",
+    L"Insert",
+    L"Scroll Lock",
+    L"Pause / Break",
+    L"Media Eject (pass through)",
+    L"Disabled"
 };
+static const ULONG g_ejectUsages[] = {
+    0x46,  /* Print Screen */
+    0x4C,  /* Delete Forward */
+    0x49,  /* Insert */
+    0x47,  /* Scroll Lock */
+    0x48,  /* Pause */
+    0x00,  /* pass through */
+    0xFF   /* disabled */
+};
+#define EJECT_OPTION_COUNT (sizeof(g_ejectUsages)/sizeof(g_ejectUsages[0]))
 
 static const WCHAR* g_layoutNames[] = {
     L"ANSI (US)",
@@ -454,7 +469,7 @@ static HWND CreateLayoutPage(HWND parent)
 
     MakeLabel(page, L"Eject key action:", 20, y + 3, 130);
     MakeCombo(page, IDC_CMB_EJECT, 160, y, 180,
-        g_ejectNames, 4, 0);
+        g_ejectNames, (int)EJECT_OPTION_COUNT, 0);
     y += 38;
 
     MakeCheckBox(page, IDC_CHK_SLEEP,
@@ -472,7 +487,7 @@ static void LoadSettings(void)
     g_kbSettings.directFKeys = TRUE;
     g_kbSettings.isoSwapKeys = TRUE;
     g_kbSettings.sleepShortcut = TRUE;
-    g_kbSettings.ejectMapping = 1;  // Lock
+    g_kbSettings.ejectMapping = 0;  // Print Screen (default)
     g_kbSettings.f13PrintScreen = TRUE;
     g_kbSettings.f14ScrollLock = TRUE;
     g_kbSettings.f15PauseBreak = TRUE;
@@ -683,6 +698,9 @@ static void PushSettingsToDriver(void)
     w.MkOptionRight  = (ULONG)g_kbSettings.mkOptionRight;
     w.MkCommandLeft  = (ULONG)g_kbSettings.mkCommandLeft;
     w.MkCommandRight = (ULONG)g_kbSettings.mkCommandRight;
+    w.EjectKeyUsage  = (g_kbSettings.ejectMapping < EJECT_OPTION_COUNT)
+                           ? g_ejectUsages[g_kbSettings.ejectMapping]
+                           : 0x46;  /* default Print Screen */
 
     di = SetupDiGetClassDevs(&GUID_DEVINTERFACE_MAGICKEYBOARD_PDO, NULL, NULL,
                              DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);

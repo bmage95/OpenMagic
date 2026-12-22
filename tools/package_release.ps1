@@ -41,6 +41,7 @@ $kbExe    = Need (Join-Path $bin 'OpenMagicKeyboard.exe')
 $svcExe   = Need (Join-Path $bin 'OpenMagicService.exe')
 $license  = Need (Join-Path $root 'LICENSE')
 $readme   = Need (Join-Path $root 'README.md')
+$kbdiag   = Join-Path $bin 'kbdiag.exe'   # optional keyboard diagnostic tool
 
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Path $dist | Out-Null
@@ -59,9 +60,14 @@ function New-Package {
 
 Write-Host "`nPackaging OpenMagic ($Config)..." -ForegroundColor Cyan
 
+$kbExtra = @($kbSys, $kbCat, $kbInf, $kbExe, $svcExe)
+if (Test-Path $kbdiag) { $kbExtra += $kbdiag }
+
 New-Package 'OpenMagicMouse'    @($mouseSys, $mouseCat, $mouseInf, $mouseExe, $svcExe)
-New-Package 'OpenMagicKeyboard' @($kbSys, $kbCat, $kbInf, $kbExe, $svcExe)
-New-Package 'OpenMagic'         @($mouseSys, $mouseCat, $mouseInf, $kbSys, $kbCat, $kbInf, $mouseExe, $kbExe, $svcExe)
+New-Package 'OpenMagicKeyboard' $kbExtra
+$allFiles = @($mouseSys, $mouseCat, $mouseInf, $kbSys, $kbCat, $kbInf, $mouseExe, $kbExe, $svcExe)
+if (Test-Path $kbdiag) { $allFiles += $kbdiag }
+New-Package 'OpenMagic'         $allFiles
 
 Remove-Item $stage -Recurse -Force
 Write-Host "`nPackages written to: $dist" -ForegroundColor Green

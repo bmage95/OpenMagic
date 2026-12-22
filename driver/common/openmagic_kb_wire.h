@@ -5,7 +5,7 @@
  * identical in kernel and user mode. Modifier values use ModifierMapId.
  */
 
-#define KB_WIRE_VERSION 1
+#define KB_WIRE_VERSION 2
 
 typedef struct _KB_WIRE_SETTINGS {
     ULONG Version;
@@ -23,4 +23,5 @@ typedef struct _KB_WIRE_SETTINGS {
     ULONG MkOptionRight;
     ULONG MkCommandLeft;
     ULONG MkCommandRight;
+    ULONG EjectKeyUsage;   // HID usage the Eject key emits; 0 = passthrough, 0xFF = disabled
 } KB_WIRE_SETTINGS, *PKB_WIRE_SETTINGS;

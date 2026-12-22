@@ -22,6 +22,22 @@ DEFINE_GUID(GUID_DEVINTERFACE_MAGICKEYBOARD_PDO,
     CTL_CODE(FILE_DEVICE_KEYBOARD, 0x802, METHOD_BUFFERED, FILE_WRITE_ACCESS)
 #define IOCTL_MAGICKB_GET_BATTERY   \
     CTL_CODE(FILE_DEVICE_KEYBOARD, 0x803, METHOD_BUFFERED, FILE_READ_ACCESS)
+#define IOCTL_MAGICKB_GET_DIAG      \
+    CTL_CODE(FILE_DEVICE_KEYBOARD, 0x804, METHOD_BUFFERED, FILE_READ_ACCESS)
+
+// Diagnostics: records every raw HID input report so unusual keys (e.g. the
+// Eject key) can be identified. Read with the kbdiag tool.
+#define KB_DIAG_RING 64
+typedef struct _KB_DIAG_ENTRY {
+    ULONG ReportId;
+    ULONG Length;
+    UCHAR Data[24];
+} KB_DIAG_ENTRY;
+
+typedef struct _KB_DIAG {
+    ULONG Count;
+    KB_DIAG_ENTRY E[KB_DIAG_RING];
+} KB_DIAG, *PKB_DIAG;
 
 typedef enum {
     MODMAP_SHIFT_LEFT     = 1,
@@ -65,6 +81,8 @@ typedef struct _KB_SETTINGS {
     ModifierMapId mkCommandRight;
 
     KeyboardLayoutType layout;
+
+    UCHAR ejectKeyUsage;   // HID usage the Eject key emits; 0 = passthrough, 0xFF = disabled
 } KB_SETTINGS, *PKB_SETTINGS;
 
 typedef struct _KB_DEVICE_CONTEXT {
@@ -85,6 +103,8 @@ typedef struct _KB_DEVICE_CONTEXT {
     KEY_REMAP    RemapTable[32];
     ULONG        RemapCount;
     KSPIN_LOCK   Lock;
+
+    KB_DIAG      Diag;
 } KB_DEVICE_CONTEXT, *PKB_DEVICE_CONTEXT;
 
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(KB_DEVICE_CONTEXT, GetKbDeviceContext)
@@ -108,3 +128,5 @@ void     MagicKbBuildRemapTable(_In_ PKB_DEVICE_CONTEXT Context);
 void     MagicKbProcessHidReport(_In_ PKB_DEVICE_CONTEXT Context,
                                  _Inout_ PUCHAR ReportBuffer,
                                  _In_ ULONG ReportLength);
+void     MagicKbDiagRecord(_In_ PKB_DEVICE_CONTEXT Context,
+                           _In_ PUCHAR Report, _In_ ULONG Length);
