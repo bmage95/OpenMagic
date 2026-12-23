@@ -28,8 +28,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/preview.svg" width="720" alt="OpenMagic preview">
-  <br><sub><i>Tip: replace this with a real screen recording at <code>docs/assets/demo.gif</code> once you have one.</i></sub>
+  <img src="docs/assets/demo.svg" width="720" alt="OpenMagic — two-finger scroll, swipe navigation, and battery in the tray">
+  <br><sub><i>Illustration of the core features. Have a Magic device? A real screen recording PR is very welcome.</i></sub>
 </p>
 
 ---
@@ -45,6 +45,28 @@ data at the driver level and turns it into real Windows input — two-finger scr
 swipe-to-navigate, configurable pointer behaviour, battery reporting, and full Mac-style
 keyboard remapping. It's a small, native Windows stack (kernel drivers + a background
 service + two lightweight tray apps), with no telemetry and no account.
+
+### How it compares
+
+If you've used the excellent (but paid) **Magic Utilities**, OpenMagic aims to cover the
+everyday essentials as a free, open alternative. Honest comparison:
+
+| | OpenMagic | Magic Utilities |
+|---|:---:|:---:|
+| Price | **Free, open source (GPL-2.0)** | Paid subscription |
+| Multi-touch scroll & swipe | ✅ | ✅ |
+| Mac-style key remapping | ✅ | ✅ |
+| Battery in the tray | ✅ | ✅ |
+| No account / no telemetry | ✅ | ✅ |
+| Source you can audit & build | ✅ | ❌ |
+| **Officially signed drivers** (no test-signing needed) | ❌ *(see below)* | ✅ |
+| Polished installer & support | Getting there | ✅ Mature |
+
+The one real trade-off is **driver signing**: OpenMagic's drivers are test-signed, so you
+must enable test-signing mode (and have Secure Boot off). A paid product can afford a
+Microsoft-recognised certificate; an unfunded open-source project can't (yet). We document
+this openly below — if it's a dealbreaker for you, Magic Utilities is a great product and
+worth the money.
 
 ## ✨ Features
 
