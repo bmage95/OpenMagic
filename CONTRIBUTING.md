@@ -14,8 +14,13 @@ sizes are welcome — bug reports, device confirmations, documentation, and code
 
 ## Development setup
 
-See [docs/BUILD_SETUP.md](docs/BUILD_SETUP.md). In short: mount the Enterprise WDK ISO,
-launch its build environment, and run `build.bat`.
+New here? Read [CLAUDE.md](CLAUDE.md) first — it's the project brief (architecture, the
+BRB-filter design, HID report facts, and the build/signing/reload gotchas). It's written so
+[Claude Code](https://claude.com/claude-code) picks it up automatically if you develop with
+AI assistance, but it's the fastest orientation for humans too.
+
+See [docs/BUILD_SETUP.md](docs/BUILD_SETUP.md) for the toolchain. In short: mount the
+Enterprise WDK ISO, launch its build environment, and run `build.bat`.
 
 ```powershell
 build.bat          # everything
