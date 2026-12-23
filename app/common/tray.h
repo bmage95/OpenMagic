@@ -15,10 +15,11 @@
 typedef struct {
     HWND            hwnd;
     NOTIFYICONDATA  nid;
-    HICON           iconNormal;
-    HICON           iconLow;
-    HICON           iconCharging;
+    HICON           iconFallback;   // stock icon, used if drawing fails
+    HICON           curIcon;        // dynamically drawn battery icon (owned)
     DeviceMonitor*  monitor;
+    BOOL            owner;          // TRUE if this process owns the shared tray icon
+    HANDLE          hOwnerMutex;    // held only by the owner
 } TrayIcon;
 
 BOOL TrayIconCreate(TrayIcon* tray, HWND hwnd, HINSTANCE hInst,

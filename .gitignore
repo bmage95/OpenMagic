@@ -1,5 +1,7 @@
 # Build output
 build/
+*.exe
+installer/*-Setup.exe
 *.obj
 *.pdb
 *.ilk
@@ -32,6 +34,9 @@ mouse_diag.log
 *.crt
 *.p12
 *.snk
+# ...but the PUBLIC test-signing cert is safe to ship (no private key) and
+# the installer needs it to validate the test-signed drivers.
+!installer/OpenMagicTest.cer
 
 # Toolchain
 *.iso

@@ -64,7 +64,8 @@ service + two lightweight tray apps), with no telemetry and no account.
 **System**
 - 🪶 Native C / Win32 — tiny footprint, no .NET or Electron
 - 🔒 100% local — no telemetry, no network, no account
-- 🚀 Starts with Windows and lives quietly in the tray
+- 🚀 Starts with Windows and lives quietly in a **single tray icon** (shared across both apps) that shows each device's live battery level
+- 🧰 Bundled diagnostics (`omdiag` / `kbdiag`) for capturing raw HID reports when something misbehaves
 - ♻️ Optional one-click **settings import** if you're coming from another Magic-device tool
 
 ## ⬇ Download
@@ -85,27 +86,28 @@ Grab the latest build from the [**Releases**](https://github.com/bmage95/OpenMag
 
 ## 📦 Install
 
-### 1. Enable test signing (one time, requires a reboot)
+### 1. Turn off Secure Boot (only if you have it on)
 
-Open an **Administrator** PowerShell or Command Prompt and run:
-
-```powershell
-bcdedit /set testsigning on
-```
-
-Then reboot. You'll see a small "Test Mode" watermark in the corner of the desktop —
-that's expected. (On a PC with Secure Boot, you must turn Secure Boot off in your UEFI/BIOS
-first; see the [signing section](#-driver-signing--why-you-see-a-warning) for why.)
+Test-signed drivers can only load when **Secure Boot is OFF**. Most desktops ship with it
+off; many laptops ship with it on. If yours is on, disable it in your UEFI/BIOS first — see
+the [signing section](#-driver-signing--why-you-see-a-warning) for why this is required.
 
 ### 2. Install OpenMagic
 
-**Installer (recommended):** download `OpenMagic-Setup.exe` and run it. It installs the
-drivers, registers the background service, and sets the tray apps to start with Windows.
+**Installer (recommended):** download `OpenMagic-Setup.exe` and run it. It trusts the test
+certificate, enables test-signing mode, installs the drivers, registers the background
+service, and sets the tray apps to start with Windows. **Reboot once afterward** so
+test-signing takes effect. You'll see a small "Test Mode" watermark on the desktop — expected.
 
-**Portable / manual:** unzip the package and, from an Administrator prompt:
+**Portable / manual:** unzip the package and, from an **Administrator** prompt:
 
 ```powershell
-# Install the driver(s)
+# One time: trust the public test certificate + enable test-signing, then REBOOT
+certutil -addstore -f Root OpenMagicTest.cer
+certutil -addstore -f TrustedPublisher OpenMagicTest.cer
+bcdedit /set testsigning on
+
+# After the reboot: install the driver(s)
 pnputil /add-driver OpenMagicMouse.inf /install
 pnputil /add-driver OpenMagicKeyboard.inf /install
 

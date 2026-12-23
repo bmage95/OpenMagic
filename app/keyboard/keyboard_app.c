@@ -282,10 +282,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             break;
         case IDM_ABOUT:
             MessageBox(hwnd,
-                L"OpenMagic Keyboard v1.0\n\n"
+                L"OpenMagic Keyboard v1.1\n\n"
                 L"Open-source driver and utilities for\n"
                 L"Apple Magic Keyboard on Windows.\n\n"
-                L"github.com/openmagic",
+                L"github.com/bmage95/OpenMagic",
                 L"About OpenMagic", MB_OK | MB_ICONINFORMATION);
             break;
         case IDM_EXIT:

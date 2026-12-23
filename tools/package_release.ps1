@@ -41,6 +41,7 @@ $kbExe    = Need (Join-Path $bin 'OpenMagicKeyboard.exe')
 $svcExe   = Need (Join-Path $bin 'OpenMagicService.exe')
 $license  = Need (Join-Path $root 'LICENSE')
 $readme   = Need (Join-Path $root 'README.md')
+$cert     = Need (Join-Path $root 'installer\OpenMagicTest.cer')  # public test cert
 $kbdiag   = Join-Path $bin 'kbdiag.exe'   # optional keyboard diagnostic tool
 
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
@@ -53,6 +54,7 @@ function New-Package {
     foreach ($f in $Files) { Copy-Item $f $pkg }
     Copy-Item $license $pkg
     Copy-Item $readme  $pkg
+    Copy-Item $cert    $pkg
     $zip = Join-Path $dist "$Name.zip"
     Compress-Archive -Path "$pkg\*" -DestinationPath $zip -Force
     Write-Host ("  {0,-22} {1,8:N0} KB" -f "$Name.zip", ((Get-Item $zip).Length / 1KB))
@@ -70,5 +72,35 @@ if (Test-Path $kbdiag) { $allFiles += $kbdiag }
 New-Package 'OpenMagic'         $allFiles
 
 Remove-Item $stage -Recurse -Force
+
+# --- Build the one-click installer if NSIS is available ---------------------
+$makensis = $null
+foreach ($p in @(
+        "${env:ProgramFiles(x86)}\NSIS\makensis.exe",
+        "$env:ProgramFiles\NSIS\makensis.exe")) {
+    if ($p -and (Test-Path $p)) { $makensis = $p; break }
+}
+if (-not $makensis) {
+    $cmd = Get-Command makensis -ErrorAction SilentlyContinue
+    if ($cmd) { $makensis = $cmd.Source }
+}
+
+if ($makensis) {
+    $nsi = Join-Path $root 'installer\OpenMagic.nsi'
+    Write-Host "Building installer with NSIS..." -ForegroundColor Cyan
+    & $makensis /V2 "/DBIN_DIR=..\build\$Config" $nsi
+    if ($LASTEXITCODE -eq 0) {
+        $setup = Join-Path $root "installer\OpenMagic-1.1.0.0-Setup.exe"
+        if (Test-Path $setup) {
+            Copy-Item $setup $dist -Force
+            Write-Host ("  {0,-22} {1,8:N0} KB" -f 'OpenMagic-Setup.exe', ((Get-Item $setup).Length / 1KB))
+        }
+    } else {
+        Write-Warning "makensis returned $LASTEXITCODE; installer not built."
+    }
+} else {
+    Write-Host "NSIS not found; skipping installer (install it to produce Setup.exe)." -ForegroundColor DarkYellow
+}
+
 Write-Host "`nPackages written to: $dist" -ForegroundColor Green
 Write-Host "Note: drivers are test-signed. See the README 'Driver signing' section.`n"

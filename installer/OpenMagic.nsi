@@ -1,6 +1,10 @@
 ; OpenMagic Installer
 ; NSIS 3.x script
-; Installs kernel drivers, service, and user-mode apps for Apple Magic Mouse & Keyboard on Windows
+; Installs kernel drivers, service, and user-mode apps for Apple Magic Mouse & Keyboard on Windows.
+;
+; Build with:
+;   makensis OpenMagic.nsi
+;   (override the binaries folder: makensis /DBIN_DIR=..\build\Release OpenMagic.nsi)
 
 !include "MUI2.nsh"
 !include "x64.nsh"
@@ -12,22 +16,23 @@
 ; Metadata
 ; ---------------------------------------------------------------------------
 !define PRODUCT_NAME        "OpenMagic"
-!define PRODUCT_VERSION     "1.0.0.0"
+!define PRODUCT_VERSION     "1.1.0.0"
 !define PRODUCT_PUBLISHER   "OpenMagic"
-!define PRODUCT_WEB_SITE    "https://github.com/openmagic"
+!define PRODUCT_WEB_SITE    "https://github.com/bmage95/OpenMagic"
 !define PRODUCT_UNINST_KEY  "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
 !define PRODUCT_DIR_REGKEY  "Software\${PRODUCT_NAME}"
 
 !define SERVICE_NAME        "OpenMagicService"
 !define MAGIC_UTILS_UNINST  "Software\Microsoft\Windows\CurrentVersion\Uninstall\MagicUtilities"
 
-; Build output paths (relative to this .nsi file)
-!define BUILD_DIR           "..\build\Release"
-!define DRIVER_DIR          "${BUILD_DIR}\driver"
-!define SERVICE_DIR         "${BUILD_DIR}\service"
-!define APP_DIR             "${BUILD_DIR}\app"
-!define INF_MOUSE_DIR       "..\driver\mouse"
-!define INF_KB_DIR          "..\driver\keyboard"
+; Source paths (relative to this .nsi file). BIN_DIR holds the built user-mode
+; binaries; drivers/INF/CAT live beside their source.
+!ifndef BIN_DIR
+  !define BIN_DIR          "..\build\Debug"
+!endif
+!define DRV_MOUSE          "..\driver\mouse"
+!define DRV_KB             "..\driver\keyboard"
+!define CERT_FILE          "OpenMagicTest.cer"
 
 ; ---------------------------------------------------------------------------
 ; Installer attributes
@@ -54,6 +59,7 @@ ShowUnInstDetails show
 !insertmacro MUI_PAGE_LICENSE "license.txt"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_TEXT "OpenMagic has been installed.$\r$\n$\r$\nThe drivers are test-signed. If a Magic device does not start working, Windows must be in test-signing mode (this installer enabled it) AND Secure Boot must be OFF. Reboot once, then reconnect the device.$\r$\n$\r$\nSee the 'Driver signing' section of the README for details."
 !insertmacro MUI_PAGE_FINISH
 
 ; Uninstaller pages
@@ -132,30 +138,55 @@ FunctionEnd
 Section "Install" SecInstall
     SetOutPath "$INSTDIR"
 
-    ; --- Copy application executables ---
-    File "${APP_DIR}\OpenMagicMouse.exe"
-    File "${APP_DIR}\OpenMagicKeyboard.exe"
+    ; --- Copy application executables + diagnostic tools ---
+    File "${BIN_DIR}\OpenMagicMouse.exe"
+    File "${BIN_DIR}\OpenMagicKeyboard.exe"
+    File /nonfatal "${BIN_DIR}\omdiag.exe"
+    File /nonfatal "${BIN_DIR}\kbdiag.exe"
 
     ; --- Copy service ---
     SetOutPath "$INSTDIR\Service"
-    File "${SERVICE_DIR}\OpenMagicService.exe"
+    File "${BIN_DIR}\OpenMagicService.exe"
 
-    ; --- Copy drivers ---
+    ; --- Copy drivers (.sys + .inf + .cat; the catalog is what the test
+    ;     certificate signs, so it MUST ship next to the INF) ---
     SetOutPath "$INSTDIR\DriverMouse"
-    File "${DRIVER_DIR}\OpenMagicMouse.sys"
-    File "${INF_MOUSE_DIR}\magicmouse.inf"
+    File "${DRV_MOUSE}\OpenMagicMouse.sys"
+    File "${DRV_MOUSE}\magicmouse.inf"
+    File "${DRV_MOUSE}\openmagicmouse.cat"
 
     SetOutPath "$INSTDIR\DriverKeyboard"
-    File "${DRIVER_DIR}\OpenMagicKeyboard.sys"
-    File "${INF_KB_DIR}\magickeyboard.inf"
+    File "${DRV_KB}\OpenMagicKeyboard.sys"
+    File "${DRV_KB}\magickeyboard.inf"
+    File "${DRV_KB}\openmagickeyboard.cat"
 
     ; --- Copy drivers to System32\drivers ---
     CopyFiles /SILENT "$INSTDIR\DriverMouse\OpenMagicMouse.sys" "$SYSDIR\drivers\OpenMagicMouse.sys"
     CopyFiles /SILENT "$INSTDIR\DriverKeyboard\OpenMagicKeyboard.sys" "$SYSDIR\drivers\OpenMagicKeyboard.sys"
 
-    ; --- Copy license ---
+    ; --- Copy license + public test certificate ---
     SetOutPath "$INSTDIR"
     File "license.txt"
+    File "${CERT_FILE}"
+
+    ; --- Trust the public test-signing certificate ---
+    ; The drivers' catalogs are signed by "OpenMagic Test". Windows will only
+    ; load them if that certificate is trusted as a root and publisher.
+    DetailPrint "Trusting the OpenMagic test certificate..."
+    nsExec::ExecToLog 'certutil -addstore -f Root "$INSTDIR\${CERT_FILE}"'
+    Pop $0
+    nsExec::ExecToLog 'certutil -addstore -f TrustedPublisher "$INSTDIR\${CERT_FILE}"'
+    Pop $0
+
+    ; --- Enable test-signing mode ---
+    ; Required to load test-signed kernel drivers. Needs Secure Boot OFF and a
+    ; reboot to take effect. bcdedit fails harmlessly if Secure Boot is on.
+    DetailPrint "Enabling test-signing mode (bcdedit)..."
+    nsExec::ExecToLog 'bcdedit /set testsigning on'
+    Pop $0
+    ${If} $0 != 0
+        DetailPrint "WARNING: could not enable test-signing ($0). If Secure Boot is ON, disable it in UEFI, then run: bcdedit /set testsigning on"
+    ${EndIf}
 
     ; --- Write registry defaults (mouse user settings) ---
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicMouse\UserSettings" "usScrolling"              1
@@ -199,7 +230,8 @@ Section "Install" SecInstall
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "DirectFKeys"      1
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "IsoSwapKeys"      1
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "SleepShortcut"    1
-    WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "EjectMapping"     1
+    ; Eject key -> Print Screen by default (0 = first dropdown option)
+    WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "EjectMapping"     0
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "F13PrintScreen"   1
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "F14ScrollLock"    1
     WriteRegDWORD HKCU "Software\${PRODUCT_NAME}\MagicKeyboard" "F15PauseBreak"    1
@@ -260,21 +292,21 @@ Section "Install" SecInstall
     nsExec::ExecToLog 'pnputil /add-driver "$INSTDIR\DriverMouse\magicmouse.inf" /install'
     Pop $0
     ${If} $0 != 0
-        DetailPrint "Mouse driver install returned $0 (may need device connected or reboot)"
+        DetailPrint "Mouse driver install returned $0 (may need device connected, test-signing, or a reboot)"
     ${EndIf}
 
     DetailPrint "Installing Magic Keyboard driver..."
     nsExec::ExecToLog 'pnputil /add-driver "$INSTDIR\DriverKeyboard\magickeyboard.inf" /install'
     Pop $0
     ${If} $0 != 0
-        DetailPrint "Keyboard driver install returned $0 (may need device connected or reboot)"
+        DetailPrint "Keyboard driver install returned $0 (may need device connected, test-signing, or a reboot)"
     ${EndIf}
 
-    ; --- Auto-start entries ---
+    ; --- Auto-start entries (hidden in tray on login via /tray) ---
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" \
-        "OpenMagicMouse" '"$INSTDIR\OpenMagicMouse.exe"'
+        "OpenMagicMouse" '"$INSTDIR\OpenMagicMouse.exe" /tray'
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" \
-        "OpenMagicKeyboard" '"$INSTDIR\OpenMagicKeyboard.exe"'
+        "OpenMagicKeyboard" '"$INSTDIR\OpenMagicKeyboard.exe" /tray'
 
     ; --- Add/Remove Programs entry ---
     WriteRegStr   HKLM "${PRODUCT_UNINST_KEY}" "DisplayName"     "${PRODUCT_NAME}"
@@ -303,10 +335,10 @@ Section "Install" SecInstall
     CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}\Keyboard Settings.lnk" "$INSTDIR\OpenMagicKeyboard.exe"
     CreateShortcut "$SMPROGRAMS\${PRODUCT_NAME}\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
 
-    ; --- Launch apps ---
+    ; --- Launch apps (hidden in tray) ---
     DetailPrint "Starting OpenMagic applications..."
-    Exec '"$INSTDIR\OpenMagicMouse.exe"'
-    Exec '"$INSTDIR\OpenMagicKeyboard.exe"'
+    Exec '"$INSTDIR\OpenMagicMouse.exe" /tray'
+    Exec '"$INSTDIR\OpenMagicKeyboard.exe" /tray'
 
     DetailPrint "Installation complete."
 SectionEnd
@@ -329,17 +361,19 @@ Section "Uninstall"
 
     ; --- Remove drivers ---
     DetailPrint "Removing Magic Mouse driver..."
-    ; Find and remove the OEM inf for our driver
-    nsExec::ExecToStack 'pnputil /enum-drivers'
-    Pop $0
-    Pop $1
-    ; Remove by INF — pnputil will find the matching OEM inf
     nsExec::ExecToLog 'pnputil /delete-driver "$INSTDIR\DriverMouse\magicmouse.inf" /uninstall /force'
     nsExec::ExecToLog 'pnputil /delete-driver "$INSTDIR\DriverKeyboard\magickeyboard.inf" /uninstall /force'
 
     ; --- Remove driver files from System32 ---
     Delete "$SYSDIR\drivers\OpenMagicMouse.sys"
     Delete "$SYSDIR\drivers\OpenMagicKeyboard.sys"
+
+    ; --- Remove the test certificate from the trust stores ---
+    DetailPrint "Removing OpenMagic test certificate..."
+    nsExec::ExecToLog 'certutil -delstore Root "OpenMagic Test"'
+    nsExec::ExecToLog 'certutil -delstore TrustedPublisher "OpenMagic Test"'
+    ; Note: test-signing mode is intentionally left ON — other drivers may rely
+    ; on it. To turn it off: bcdedit /set testsigning off  (then reboot).
 
     ; --- Remove auto-start entries ---
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "OpenMagicMouse"
@@ -360,14 +394,19 @@ Section "Uninstall"
     ; --- Remove program files ---
     Delete "$INSTDIR\OpenMagicMouse.exe"
     Delete "$INSTDIR\OpenMagicKeyboard.exe"
+    Delete "$INSTDIR\omdiag.exe"
+    Delete "$INSTDIR\kbdiag.exe"
     Delete "$INSTDIR\license.txt"
+    Delete "$INSTDIR\${CERT_FILE}"
     Delete "$INSTDIR\Service\OpenMagicService.exe"
     RMDir  "$INSTDIR\Service"
     Delete "$INSTDIR\DriverMouse\OpenMagicMouse.sys"
     Delete "$INSTDIR\DriverMouse\magicmouse.inf"
+    Delete "$INSTDIR\DriverMouse\openmagicmouse.cat"
     RMDir  "$INSTDIR\DriverMouse"
     Delete "$INSTDIR\DriverKeyboard\OpenMagicKeyboard.sys"
     Delete "$INSTDIR\DriverKeyboard\magickeyboard.inf"
+    Delete "$INSTDIR\DriverKeyboard\openmagickeyboard.cat"
     RMDir  "$INSTDIR\DriverKeyboard"
     Delete "$INSTDIR\Uninstall.exe"
     RMDir  "$INSTDIR"
